@@ -8,7 +8,8 @@ spec:
     whenDeleted: Retain
     whenScaled: Retain
   podManagementPolicy: OrderedReady
-  replicas: 1
+  # Retired on 2026-11-29: zero replicas; volumes and secrets stay (README.md, "Retired").
+  replicas: 0
   revisionHistoryLimit: 10
   selector:
     matchLabels:

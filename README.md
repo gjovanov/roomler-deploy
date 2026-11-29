@@ -2,6 +2,41 @@
 
 Ansible-automated deployment of the [Roomler](https://github.com/gjovanov/roomler) collaboration platform to Kubernetes. Migrates the full Docker stack (app, database, cache, WebRTC gateway) into K8s with zero-downtime cutover, data migration, and automated backups.
 
+> **Retired on 2026-11-29.** roomler, janus, redis and mongodb are kept at zero replicas; their
+> volumes, secrets and the ArgoCD app stay. [Retired](#retired) says what was kept and how to bring
+> it back. The Roomler that runs today is roomler-ai. The backup scripts and cron jobs below were
+> replaced that day by `roles/app-backups` in k8s-cluster-multi, which retired this app's backup
+> with it.
+
+## Retired
+
+Nothing in the `roomler` namespace runs: the four `replicas:` in `k8s/base/` are 0, and ArgoCD
+(`roomler-old`, automated sync with selfHeal) keeps them there. What stays:
+
+| What | Where |
+|---|---|
+| Database | PVC `mongodb-data` on PV `roomler-mongodb-pv`: Retain, hostPath `/data/roomler/mongodb` on k8s-worker-2 |
+| Uploads | PVC `roomler-uploads` on PV `roomler-uploads-pv`: Retain, hostPath `/data/roomler/uploads` on k8s-worker-2 |
+| Secrets | `k8s/base/sealed/`: `roomler-secret`, `mongodb-secret` |
+| Last dump | `~/backups/roomler/roomler-20261129T223920Z-final.archive.gz` on mars; age-encrypted in `gdrive:Roomler/Backups` |
+| Last uploads | `~/backups/roomler/uploads/roomler-uploads-20261129T223056Z-final.tar.gz` on mars, 4 files; age-encrypted in `gdrive:Roomler/Backups/uploads` |
+| App image | `registry.roomler.ai/roomler:v20260424-d832a4cb5b20`, also `docker save`d on mars: `~/backups/roomler/image/roomler-image-v20260424-d832a4cb5b20.tar.gz` |
+| Other images | From Docker Hub. The digests that last ran: `gjovanov/janus-slim@sha256:680a5cfa3d1e94502c8f326fb743d2d5875f1f1fd9bff7ffd5acd9f616627fca`, `redis@sha256:8b81dd37ff027bec4e516d41acfbe9fe2460070dc6d4a4570a2ac5b9d59df065`, `mongo@sha256:81ed620b45935fb49704010b75d3fa73df547f71323cfdba49323a64412253a4` |
+
+To bring it back, set the four `replicas:` to 1 again, mongodb first, and push: ArgoCD rolls it
+out. Before it serves anyone:
+
+- `GET /api/config/get` answers without authentication with the server config, `DB_CONN` (as
+  `dbSettings.dbUrl`) and the SendGrid key included. Put no credential in `DB_CONN` while that route
+  sends it. The SendGrid key in `roomler-secret` was revoked: the app needs a key of its own.
+- mongod runs without authentication. Its `admin` database has a `root` user matching
+  `mongodb-secret`, left from an auth change reverted the same day (8a19ce2, 23c7c42). The
+  StatefulSet does not read that secret, so the user does nothing.
+- `/` has answered 500 since roomler.live started redirecting to roomler.ai (2026-08-28): the SSR
+  fetches its config through `API_URL`, which is roomler.live.
+- In k8s-cluster-multi, move roomler from `app_backups_retired` back to `app_backups_apps` and run
+  `make app-backups`, so it is backed up again.
+
 ## Features
 
 | Category | Feature | Status |

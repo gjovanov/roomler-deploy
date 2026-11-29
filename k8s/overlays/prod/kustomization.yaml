@@ -11,9 +11,8 @@ images:
     newName: registry.roomler.ai/roomler
     newTag: v20260424-d832a4cb5b20
 
-# NOTE: gjovanov/janus-slim:latest still pulled from Docker Hub via imagePullPolicy: Never
-# (loaded on worker-1 via ctr import). Migration of janus-slim is a separate concern —
-# this overlay only migrates the main roomler app.
+# gjovanov/janus-slim:latest comes from Docker Hub (IfNotPresent, base/deployment-janus.yaml).
+# Only the main roomler app is in registry.roomler.ai.
 # ----------------------------------------------------------------------
 # Tier policy (added 2026-05-01).
 # Cluster nodes are labelled:
