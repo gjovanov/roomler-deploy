@@ -18,7 +18,7 @@ spec:
   template:
     metadata:
       annotations:
-        kubectl.kubernetes.io/restartedAt: '2026-11-29T22:50:20+01:00'
+        kubectl.kubernetes.io/restartedAt: '2026-11-29T22:55:08+01:00'
       creationTimestamp: null
       labels:
         app: roomler
